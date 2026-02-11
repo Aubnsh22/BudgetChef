@@ -1,0 +1,388 @@
+.meal-plans-page {
+  min-height: 100vh;
+  padding: 40px 24px;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+/* Header */
+.plans-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 48px;
+  flex-wrap: wrap;
+  gap: 20px;
+}
+
+.header-content {
+  text-align: center;
+  flex: 1;
+}
+
+.plans-header h1 {
+  font-size: 2rem;
+  color: var(--text-dark);
+  margin-bottom: 4px;
+}
+
+.plans-header p {
+  color: var(--text-medium);
+}
+
+.goal-badge {
+  padding: 10px 24px;
+  background: linear-gradient(135deg, var(--primary-green) 0%, var(--primary-green-dark) 100%);
+  border-radius: 50px;
+  color: white;
+  font-weight: 700;
+  font-size: 0.9rem;
+  letter-spacing: 1px;
+}
+
+/* Section Titles */
+.section-title {
+  font-size: 1.5rem;
+  color: var(--text-dark);
+  margin-bottom: 32px;
+  text-align: center;
+}
+
+/* Meal Carousel */
+.meal-carousel {
+  margin-bottom: 60px;
+}
+
+.carousel-container {
+  display: flex;
+  justify-content: center;
+  gap: 40px;
+  flex-wrap: wrap;
+  perspective: 1000px;
+}
+
+/* Plans Comparison Grid */
+.plans-comparison {
+  margin-bottom: 60px;
+}
+
+.plans-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px;
+}
+
+/* Plan Card */
+.plan-card {
+  background: white;
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+  box-shadow: var(--shadow-md);
+  border: 2px solid transparent;
+  transition: all var(--transition-normal);
+  position: relative;
+}
+
+.plan-card:hover {
+  box-shadow: var(--shadow-lg);
+}
+
+.plan-card.selected {
+  border-color: var(--plan-color);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.15);
+}
+
+.winner-badge {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  background: white;
+  border-radius: 50px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--primary-orange);
+  box-shadow: var(--shadow-sm);
+  z-index: 10;
+}
+
+.plan-header {
+  padding: 24px;
+  color: white;
+  text-align: center;
+}
+
+.plan-letter {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 2px;
+  opacity: 0.9;
+  display: block;
+  margin-bottom: 8px;
+}
+
+.plan-variant {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+/* Plan Stats */
+.plan-stats {
+  padding: 24px;
+  border-bottom: 1px solid var(--border-light);
+}
+
+.stat-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.stat-row:last-child {
+  margin-bottom: 0;
+}
+
+.stat-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.stat-value {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--text-dark);
+}
+
+.stat-label {
+  font-size: 0.75rem;
+  color: var(--text-light);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.stat-bar {
+  height: 6px;
+  background: var(--bg-light);
+  border-radius: 3px;
+  overflow: hidden;
+  margin-top: 4px;
+}
+
+.stat-fill {
+  height: 100%;
+  background: var(--primary-green);
+  border-radius: 3px;
+  transition: width 0.5s ease;
+}
+
+.stat-bar.protein .stat-fill {
+  background: linear-gradient(90deg, #e74c3c, #c0392b);
+}
+
+.stat-bar.carbs .stat-fill {
+  background: linear-gradient(90deg, #f39c12, #e67e22);
+}
+
+.stat-bar.fats .stat-fill {
+  background: linear-gradient(90deg, #9b59b6, #8e44ad);
+}
+
+/* Plan Cost */
+.plan-cost {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20px 24px;
+  background: var(--bg-light);
+}
+
+.cost-info {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+}
+
+.cost-value {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--primary-green);
+}
+
+.cost-label {
+  font-size: 0.9rem;
+  color: var(--text-medium);
+}
+
+.budget-usage {
+  text-align: right;
+}
+
+.usage-value {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--text-dark);
+}
+
+.usage-label {
+  font-size: 0.75rem;
+  color: var(--text-light);
+  display: block;
+}
+
+/* Plan Meals */
+.plan-meals {
+  padding: 16px;
+}
+
+.meal-item {
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  margin-bottom: 8px;
+  background: var(--bg-light);
+}
+
+.meal-item:last-child {
+  margin-bottom: 0;
+}
+
+.meal-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 14px 16px;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  text-align: left;
+  transition: background var(--transition-fast);
+}
+
+.meal-header:hover {
+  background: rgba(0, 0, 0, 0.03);
+}
+
+.meal-emoji {
+  font-size: 1.25rem;
+}
+
+.meal-name {
+  flex: 1;
+  font-weight: 600;
+  color: var(--text-dark);
+}
+
+.meal-cals {
+  font-size: 0.85rem;
+  color: var(--text-medium);
+  font-weight: 500;
+}
+
+.meal-header svg {
+  color: var(--text-light);
+}
+
+/* Meal Details (Expanded) */
+.meal-details {
+  padding: 0 16px 16px;
+  overflow: hidden;
+}
+
+.ingredients-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.ingredient-chip {
+  padding: 6px 12px;
+  background: white;
+  border-radius: 50px;
+  font-size: 0.8rem;
+  color: var(--text-medium);
+  border: 1px solid var(--border-light);
+}
+
+.meal-description {
+  font-size: 0.85rem;
+  color: var(--text-medium);
+  line-height: 1.6;
+  padding: 12px;
+  background: white;
+  border-radius: var(--radius-sm);
+  margin-bottom: 12px;
+}
+
+.meal-macros {
+  display: flex;
+  gap: 16px;
+  font-size: 0.8rem;
+  color: var(--text-light);
+  font-weight: 500;
+}
+
+/* Select Button */
+.btn-select {
+  width: calc(100% - 32px);
+  margin: 16px;
+  padding: 14px;
+  background: white;
+  border: 2px solid var(--plan-color, var(--primary-green));
+  border-radius: var(--radius-md);
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--plan-color, var(--primary-green));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: all var(--transition-fast);
+}
+
+.btn-select:hover {
+  background: var(--plan-color, var(--primary-green));
+  color: white;
+}
+
+.btn-select.selected {
+  background: var(--plan-color, var(--primary-green));
+  color: white;
+}
+
+/* Responsive */
+@media (max-width: 1200px) {
+  .plans-grid {
+    grid-template-columns: 1fr;
+    max-width: 500px;
+    margin: 0 auto;
+  }
+}
+
+@media (max-width: 768px) {
+  .meal-plans-page {
+    padding: 24px 16px;
+  }
+  
+  .plans-header {
+    flex-direction: column;
+    text-align: center;
+  }
+  
+  .btn-back {
+    align-self: flex-start;
+  }
+  
+  .carousel-container {
+    gap: 20px;
+  }
+  
+  .stat-value {
+    font-size: 1.1rem;
+  }
+}

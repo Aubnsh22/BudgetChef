@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BudgetChefV2 - AI Meal Planner</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+
+<body>
+    <div class="container">
+        <header style="text-align: center; margin-bottom: 4rem;">
+            <h1 class="gradient-text" style="font-size: 3.5rem; margin-bottom: 0.5rem;">BudgetChefV2</h1>
+            <p style="color: var(--text-muted); font-size: 1.25rem;">Smart Meal Planning with Reinforcement Learning</p>
+        </header>
+
+        <main>
+            <section id="input-section" class="card">
+                <h2 style="margin-top: 0; margin-bottom: 2rem;">Build Your Profile</h2>
+                <form id="profile-form">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="user_id">User ID</label>
+                            <input type="text" id="user_id" name="user_id" placeholder="e.g. Aub123" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="height">Height (cm)</label>
+                            <input type="number" id="height" name="height" placeholder="181" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="weight">Weight (kg)</label>
+                            <input type="number" id="weight" name="weight" placeholder="100" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="age">Age</label>
+                            <input type="number" id="age" name="age" placeholder="23" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="gender">Gender</label>
+                            <select id="gender" name="gender">
+                                <option value="M">Male</option>
+                                <option value="F">Female</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="activity">Activity Level</label>
+                            <select id="activity" name="activity">
+                                <option value="sedentary">Sedentary</option>
+                                <option value="light">Light</option>
+                                <option value="moderate">Moderate</option>
+                                <option value="active">Active</option>
+                                <option value="very_active">Very Active</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="goal">Goal</label>
+                            <select id="goal" name="goal">
+                                <option value="maintain">Maintain</option>
+                                <option value="cut">Cut</option>
+                                <option value="bulk">Bulk</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="budget">Daily Budget (USD)</label>
+                            <input type="number" id="budget" name="budget" placeholder="12" step="0.5" required>
+                        </div>
+                    </div>
+
+                    <h3 style="margin-top: 2rem; margin-bottom: 1rem;">Dietary Preferences</h3>
+                    <div class="form-grid">
+                        {% for cat in ['proteins', 'carbs', 'vegetables', 'fats'] %}
+                        <div class="form-group">
+                            <label for="{{ cat }}-search">Preferred {{ cat | capitalize }}</label>
+                            <div class="tag-selector" id="{{ cat }}-selector">
+                                <input type="text" class="tag-search" id="{{ cat }}-search"
+                                    placeholder="Search {{ cat }}..." onkeyup="filterTags('{{ cat }}')">
+                                <div class="tag-cloud" id="{{ cat }}-cloud">
+                                    {% for ing in ingredients[cat] %}
+                                    <div class="tag" onclick="toggleTag(this, '{{ cat }}', '{{ ing }}')">{{ ing }}</div>
+                                    {% endfor %}
+                                </div>
+                                <input type="hidden" name="{{ cat }}" id="{{ cat }}-hidden">
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+
+                    <div style="margin-top: 3rem; text-align: right;">
+                        <button type="submit" id="generate-btn">Generate Meal Plans 🚀</button>
+                    </div>
+                </form>
+            </section>
+
+            <section id="results-section" style="display: none; margin-top: 4rem;">
+                <h2 style="text-align: center; margin-bottom: 2rem;">Compare Plan Variants</h2>
+                <div class="plans-grid" id="plans-container">
+                    <!-- Plan cards will be injected here -->
+                </div>
+                <div style="text-align: center; margin-top: 3rem;">
+                    <button onclick="resetForm()"
+                        style="background: rgba(255,255,255,0.05); color: var(--text-muted);">Back to Profile</button>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Details Modal -->
+    <div id="details-modal" class="modal">
+        <div class="modal-content">
+            <span class="close-btn" onclick="closeModal()">&times;</span>
+            <div id="modal-body"></div>
+        </div>
+    </div>
+
+    <script>
+        let currentPlans = {};
+        let currentTargets = {};
+        let currentUserId = '';
+        let selectedTags = { proteins: [], carbs: [], vegetables: [], fats: [] };
+        let userBudget = 0;
+
+        function filterTags(cat) {
+            const search = document.getElementById(cat + '-search').value.toLowerCase();
+            const tags = document.getElementById(cat + '-cloud').getElementsByClassName('tag');
+            for (let tag of tags) {
+                tag.style.display = tag.innerText.toLowerCase().includes(search) ? 'inline-block' : 'none';
+            }
+        }
+
+        function toggleTag(el, cat, name) {
+            el.classList.toggle('active');
+            if (el.classList.contains('active')) {
+                selectedTags[cat].push(name);
+            } else {
+                selectedTags[cat] = selectedTags[cat].filter(t => t !== name);
+            }
+            document.getElementById(cat + '-hidden').value = JSON.stringify(selectedTags[cat]);
+        }
+
+        document.getElementById('user_id').onchange = async (e) => {
+            const userId = e.target.value;
+            if (!userId) return;
+            try {
+                const response = await fetch(`/scores/${userId}`);
+                const scores = await response.json();
+                sortTagsByScores(scores);
+            } catch (err) {
+                console.error("Could not fetch user scores", err);
+            }
+        };
+
+        function sortTagsByScores(scores) {
+            const categories = ['proteins', 'carbs', 'vegetables', 'fats'];
+            categories.forEach(cat => {
+                const cloud = document.getElementById(cat + '-cloud');
+                const tags = Array.from(cloud.getElementsByClassName('tag'));
+                tags.sort((a, b) => {
+                    const scoreA = scores[a.innerText] || 1.0;
+                    const scoreB = scores[b.innerText] || 1.0;
+                    return scoreB - scoreA;
+                });
+                tags.forEach(tag => cloud.appendChild(tag));
+            });
+        }
+
+        document.getElementById('profile-form').onsubmit = async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('generate-btn');
+            btn.innerText = 'Analyzing & Generating… (can take 1–2 min)';
+            btn.disabled = true;
+
+            const formData = new FormData(e.target);
+            const data = Object.fromEntries(formData.entries());
+            currentUserId = data.user_id;
+            userBudget = parseFloat(data.budget);
+
+            // Parse tags from hidden inputs
+            for (let cat in selectedTags) {
+                data[cat] = selectedTags[cat];
+            }
+
+            try {
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => controller.abort(), 120000); // 2 min
+                const response = await fetch('/generate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data),
+                    signal: controller.signal
+                });
+                clearTimeout(timeoutId);
+                const result = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(result.error || 'Unknown error occurred');
+                }
+
+                currentPlans = result.plans;
+                currentTargets = result.targets || {};
+                displayPlans(result.plans, result.targets, result.has_history, result.preferred_variant_label);
+            } catch (err) {
+                const msg = (err.name === 'AbortError')
+                    ? 'Request timed out. Generation can take 1–2 minutes—try again or raise your budget.'
+                    : (err.message === 'Failed to fetch' || /fetch|network|load failed/i.test(err.message))
+                        ? 'Could not reach the server. Is the Flask app running? (python app.py). If it is, the request may have timed out—try again.'
+                        : err.message;
+                alert('⚠️ Generation Failed: ' + msg);
+                console.error(err);
+            } finally {
+                btn.innerText = 'Generate Meal Plans 🚀';
+                btn.disabled = false;
+            }
+        };
+
+        function displayPlans(plans, targets, hasHistory, prefVariantName) {
+            const container = document.getElementById('plans-container');
+            container.innerHTML = '';
+
+            document.getElementById('input-section').style.display = 'none';
+            document.getElementById('results-section').style.display = 'block';
+
+            // Dynamic variant info based on actual plan data from backend
+            const variantDescriptions = {
+                'A': 'Slow & sustainable progress',
+                'B': 'Balanced approach',
+                'C': 'Maximum intensity'
+            };
+
+            for (const [key, plan] of Object.entries(plans)) {
+                const highlight = (hasHistory && plan.variant_label && plan.variant_label.includes(prefVariantName));
+                
+                // Use the variant_label from backend which is now goal-aware
+                const variantLabel = plan.variant_label || 'Weight Change Plan';
+                
+                // Parse the direction from the label (e.g., "Gradual (-0.25kg/week)")
+                const isDeficit = variantLabel.includes('-');
+                const isSurplus = variantLabel.includes('+');
+                
+                let kgColor = 'var(--text-muted)';
+                if (isDeficit) kgColor = 'var(--accent-green)';  // Green for weight loss
+                else if (isSurplus) kgColor = '#f59e0b';         // Orange for weight gain
+
+                const card = document.createElement('div');
+                card.className = `card plan-card ${highlight ? 'highlighted' : ''}`;
+                card.innerHTML = `
+                    <div class="plan-header">
+                        ${highlight ? '<div class="badge">AI Personalized Choice ✨</div>' : ''}
+                        <span style="font-size: 0.75rem; color: var(--primary); font-weight: 700; text-transform: uppercase;">PLAN ${key}</span>
+                        <h3 style="margin: 0.5rem 0;">${variantLabel}</h3>
+                        <p style="color: var(--text-muted); font-size: 0.875rem; margin: 0;">${variantDescriptions[key] || ''}</p>
+                    </div>
+                    <div class="plan-stats">
+                        <div class="stat-item">
+                            <span class="stat-label">CALORIES</span>
+                            <span class="stat-value">${int(plan.total_nutrition.calories)}</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">PROTEIN</span>
+                            <span class="stat-value">${int(plan.total_nutrition.protein)}g</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">COST</span>
+                            <span class="stat-value" style="color: var(--accent-green)">$${plan.total_cost.toFixed(2)}</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">BUDGET USAGE</span>
+                            <span class="stat-value">${int(plan.total_cost / userBudget * 100)}%</span>
+                        </div>
+                    </div>
+                    <div class="plan-meals">
+                        ${plan.meals.map(m => `
+                            <div class="meal-item">
+                                <span class="meal-title">${m.name}</span>
+                                <span style="font-size: 0.75rem; color: var(--text-muted)">${m.items.join(', ')}</span>
+                                ${m.description ? `<p style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.5rem; font-style: italic; opacity: 0.8;">${m.description}</p>` : ''}
+                            </div>
+                        `).join('')}
+                    </div>
+                    <button onclick="showDetails('${key}')" style="margin-top: auto; background: var(--glass); border: 1px solid rgba(255,255,255,0.1);">View Detailed Plan</button>
+                    <button onclick="acceptPlan('${key}')" style="margin-top: 0.5rem; background: linear-gradient(to right, #6366f1, #818cf8);">Select as Winner 🏆</button>
+                `;
+                container.appendChild(card);
+            }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function int(n) { return Math.round(n); }
+
+        function showDetails(key) {
+            const plan = currentPlans[key];
+            const modal = document.getElementById('details-modal');
+            const body = document.getElementById('modal-body');
+            const surplus = (plan.total_nutrition.calories || 0) - (currentTargets.tdee || 0);
+            const kgW = (surplus * 7) / 7700;
+            const kgStr = kgW > 0.05 ? `~${kgW.toFixed(2)} kg gain/week` : (kgW < -0.05 ? `~${(-kgW).toFixed(2)} kg loss/week` : '~0 kg (maintain)');
+
+            body.innerHTML = `
+                <h2 style="margin-top: 0;">Plan ${key} Breakdown</h2>
+                <p style="color: var(--text-muted); font-size: 0.875rem; margin-top: 0.25rem; margin-bottom: 1rem;">${kgStr}</p>
+                ${plan.meals.map(meal => `
+                    <div style="margin-bottom: 2rem; padding: 1.5rem; background: rgba(255,255,255,0.02); border-radius: 1rem;">
+                        <h3 style="color: var(--primary); margin-top: 0;">${meal.name}</h3>
+                        <div style="display: flex; gap: 1rem; color: var(--text-muted); font-size: 0.875rem; margin-bottom: 1rem;">
+                            <span>🔥 ${int(meal.nutrition.calories)} cal</span>
+                            <span>💪 ${int(meal.nutrition.protein)}g P</span>
+                            <span>🌾 ${int(meal.nutrition.carbs)}g C</span>
+                            <span>🥑 ${int(meal.nutrition.fats)}g F</span>
+                        </div>
+                        ${meal.description ? `<p style="color: var(--text-muted); font-size: 0.875rem; margin-bottom: 1rem; font-style: italic; border-left: 3px solid var(--primary); padding-left: 1rem; background: rgba(139, 92, 246, 0.05); padding: 0.75rem 1rem; border-radius: 0.5rem;">${meal.description}</p>` : ''}
+                        <div style="display: flex; flex-direction: column; gap: 0.5rem;">
+                            ${meal.ingredients_detail.map(ing => `
+                                <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.5rem; border-bottom: 1px solid rgba(255,255,255,0.05);">
+                                    <span>${ing.name}</span>
+                                    <div style="display: flex; gap: 0.5rem;">
+                                        <button onclick="feedback('replace_ingredient', '${ing.name}')" style="padding: 0.25rem 0.5rem; font-size: 0.65rem; background: var(--glass); border: 1px solid rgba(255,255,255,0.1);">Replace 🔄</button>
+                                        <button onclick="feedback('remove_ingredient', '${ing.name}')" style="padding: 0.25rem 0.5rem; font-size: 0.65rem; background: var(--glass); border: 1px solid var(--accent-red); color: var(--accent-red);">Remove ❌</button>
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                `).join('')}
+                <button onclick="acceptPlan('${key}')" style="width: 100%; margin-top: 1rem;">Accept Entire Plan & Save Preferences</button>
+            `;
+            modal.style.display = 'flex';
+        }
+
+        async function acceptPlan(key) {
+            const otherPlans = Object.keys(currentPlans).filter(k => k !== key).map(k => currentPlans[k]);
+            const data = {
+                user_id: currentUserId,
+                action: 'accept_plan',
+                plan: currentPlans[key],
+                variant_label: key, // Send 'A', 'B', or 'C'
+                other_plans: otherPlans
+            };
+
+            await fetch('/feedback', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+            alert('Selection saved! Your preferences have been updated.');
+            closeModal();
+            resetForm();
+        }
+
+        async function feedback(action, ingredientName) {
+            const data = {
+                user_id: currentUserId,
+                action: action,
+                ingredient_name: ingredientName
+            };
+            await fetch('/feedback', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+            alert('Preference updated! Reduced score for ' + ingredientName);
+        }
+
+        function closeModal() {
+            document.getElementById('details-modal').style.display = 'none';
+        }
+
+        function resetForm() {
+            document.getElementById('results-section').style.display = 'none';
+            document.getElementById('input-section').style.display = 'block';
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+    </script>
+</body>
+
+</html>

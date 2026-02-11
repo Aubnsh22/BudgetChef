@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+dataset.json
+*.csv
+users.json
+user_preferences.json
+node_modules/
